@@ -22,7 +22,7 @@ model.add(MaxPooling2D(pool_size=(2, 2)))
 model.add(Flatten())
 model.add(Dense(120, activation='relu'))
 model.add(Dense(84, activation='relu'))
-model.add(Dense(38, activation='softmax'))
+model.add(Dense(32, activation='softmax'))
 
 model.compile(loss=keras.losses.SparseCategoricalCrossentropy(from_logits=False), optimizer=keras.optimizers.Adam(), metrics=['accuracy'])
 

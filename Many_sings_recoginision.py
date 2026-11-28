@@ -1,10 +1,12 @@
 import json
 import os
+import time
 
 import cv2
 import keras
 import numpy as np
 from keras.ops import nn
+import Calculating_equations
 
 model = keras.models.load_model("assets/learning_output/full_model.keras")
 with open("assets/learning_output/class_names.json", "r", encoding="utf-8") as f:
@@ -72,9 +74,9 @@ def model_predict(tensor_input, index):
             f"{i + 1}. Nazwa: '{class_name}' (Indeks: {class_idx},"
             f" Pewność: {conf:.2f}%)"
         )
-    return top_5_indices[0]
+    return top_5_indices[0], conf
 
-def process_frame(frame):
+def process_frame(frame, return_details = False):
     if frame is None or frame.size == 0:
         return None
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
@@ -86,12 +88,54 @@ def process_frame(frame):
         tensor_input, resized_view = format_input(x, y, w, h, thresh)
         cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
         cv2.putText(frame, str(index + 1), (x, y - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
-        class_index = model_predict(tensor_input, index)
+        class_index, conf = model_predict(tensor_input, index)
         sign = all_class_names[class_index]
         reconised_signs_list.append(sign)
     final_output = ",".join(reconised_signs_list)
     print(final_output)
+    resolved_equation = Calculating_equations.split_detected_string(final_output)
+    resolved_equation = Calculating_equations.resolve_equation(resolved_equation)
+    print(resolved_equation)
+    if return_details:
+        return frame, final_output, resolved_equation
     return frame
+
+def process_camera(camera_index=0, interval=5.0):
+    cap = cv2.VideoCapture(camera_index)
+    if not cap.isOpened():
+        print(f"Błąd: Nie znaleziono lub nie można otworzyć kamery (index={camera_index}).")
+        return
+
+    last_check = 0.0
+    last_signs = ""
+    last_eq = ""
+    last_processed = None
+
+    print(f"[Kamera] Podgląd na żywo, wynik co {interval} s. Wciśnij 'q', aby wyjść.")
+
+    while True:
+        ret, frame = cap.read()
+        # if not ret or frame is None or frame.size == 0:
+        #     print("Błąd: Brak klatki z kamery.")
+        #     break
+        now = time.monotonic()
+        if now - last_check >= interval:
+            last_check = now
+            processed, signs, eq = process_frame(frame.copy(), return_details=True)
+            last_processed = processed
+            last_signs = signs
+            last_eq = str(eq)
+
+        view = last_processed.copy() if (last_processed is not None and now - last_check < 2.0) else frame.copy()
+        cv2.putText(view, f"Znaki: {last_signs}", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 255, 0), 2)
+        cv2.putText(view, f"Wynik: {last_eq}", (10, 60), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 200, 0), 2)
+        cv2.imshow("Kamera", view)
+
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
+
+    cap.release()
+    cv2.destroyAllWindows()
 
 def process_video(video_path):
 
@@ -134,44 +178,44 @@ def process_video(video_path):
 
     vid.release()
     out.release()
-    print(f"[Wideo] Zakończono! Zapisano plik: {output_path}")
+    print(f"[Wideo] Zapisano plik: {output_path}")
 
-# def process_photo():
-#     img = cv2.imread("assets/Image(6).png")
-#     if img is None:
-#         print("Nie udało się wczytać obrazu assets/lena.png")
-#         return
-#     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-#     _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-#     bounding_boxes = many_sings_on_picture(thresh)
-#     img_display = img.copy()
-#     reconised_signs_list = []
-#     for index, bounding_box in enumerate(bounding_boxes):
-#         x, y, w, h = bounding_box
-#         tensor_input, resized_view = format_input(x, y, w, h, thresh)
-#         cv2.rectangle(img_display, (x, y), (x + w, y + h), (0, 255, 0), 2)
-#         cv2.putText(img_display, str(index + 1), (x, y - 5),
-#                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
-#
-#         max_display_dim = 800
-#         h_img, w_img = img_display.shape[:2]
-#
-#         if max(h_img, w_img) > max_display_dim:
-#             scale = max_display_dim / float(max(h_img, w_img))
-#             new_w = int(w_img * scale)
-#             new_h = int(h_img * scale)
-#             img_resized_display = cv2.resize(img_display, (new_w, new_h), interpolation=cv2.INTER_AREA)
-#         else:
-#             img_resized_display = img_display
-#         cv2.imshow("Wykryte symbole na obrazku", img_resized_display)
-#         resized_large = cv2.resize(resized_view, (200, 200), interpolation=cv2.INTER_NEAREST)
-#         cv2.imshow("Co widzi siec (Input modelu)", resized_large)
-#         class_index = model_predict(tensor_input, index)
-#         sign = all_class_names[class_index]
-#         reconised_signs_list.append(sign)
-#         cv2.waitKey(0)
-#     final_output = ",".join(reconised_signs_list)
-#     print(final_output)
+def process_photo():
+    img = cv2.imread("assets/Image(6).png")
+    if img is None:
+        print("Nie udało się wczytać obrazu assets/lena.png")
+        return
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
+    bounding_boxes = many_sings_on_picture(thresh)
+    img_display = img.copy()
+    reconised_signs_list = []
+    for index, bounding_box in enumerate(bounding_boxes):
+        x, y, w, h = bounding_box
+        tensor_input, resized_view = format_input(x, y, w, h, thresh)
+        cv2.rectangle(img_display, (x, y), (x + w, y + h), (0, 255, 0), 2)
+        cv2.putText(img_display, str(index + 1), (x, y - 5),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+
+        max_display_dim = 800
+        h_img, w_img = img_display.shape[:2]
+
+        if max(h_img, w_img) > max_display_dim:
+            scale = max_display_dim / float(max(h_img, w_img))
+            new_w = int(w_img * scale)
+            new_h = int(h_img * scale)
+            img_resized_display = cv2.resize(img_display, (new_w, new_h), interpolation=cv2.INTER_AREA)
+        else:
+            img_resized_display = img_display
+        cv2.imshow("Wykryte symbole na obrazku", img_resized_display)
+        resized_large = cv2.resize(resized_view, (200, 200), interpolation=cv2.INTER_NEAREST)
+        cv2.imshow("Co widzi siec (Input modelu)", resized_large)
+        class_index = model_predict(tensor_input, index)
+        sign = all_class_names[class_index]
+        reconised_signs_list.append(sign)
+        cv2.waitKey(0)
+    final_output = ",".join(reconised_signs_list)
+    print(final_output)
 
 if __name__ == "__main__":
     process_video("assets/video251.mp4")
