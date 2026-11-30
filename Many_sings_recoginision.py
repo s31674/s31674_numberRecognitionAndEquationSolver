@@ -1,6 +1,7 @@
 import json
 import os
 import time
+from pathlib import Path
 
 import cv2
 import keras
@@ -115,9 +116,6 @@ def process_camera(camera_index=0, interval=5.0):
 
     while True:
         ret, frame = cap.read()
-        # if not ret or frame is None or frame.size == 0:
-        #     print("Błąd: Brak klatki z kamery.")
-        #     break
         now = time.monotonic()
         if now - last_check >= interval:
             last_check = now
@@ -137,8 +135,9 @@ def process_camera(camera_index=0, interval=5.0):
     cap.release()
     cv2.destroyAllWindows()
 
-def process_video(video_path):
-
+def process_video(video_path = None):
+    if video_path is None:
+        video_path = "video251.mp4"
     base_name, ext = os.path.splitext(video_path)
     output_path = f"{base_name}_gotowe{ext}"
 
@@ -180,11 +179,16 @@ def process_video(video_path):
     out.release()
     print(f"[Wideo] Zapisano plik: {output_path}")
 
-def process_photo():
-    img = cv2.imread("assets/Image(6).png")
+
+def process_photo(input_path = None):
+    if input_path is None:
+        img = cv2.imread("assets/Image(6).png")
+    else:
+        img = cv2.imread(input_path)
     if img is None:
-        print("Nie udało się wczytać obrazu assets/lena.png")
+        print("Nie udało się wczytać obrazu")
         return
+    assert isinstance(img, np.ndarray)
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
     bounding_boxes = many_sings_on_picture(thresh)
@@ -216,6 +220,24 @@ def process_photo():
         cv2.waitKey(0)
     final_output = ",".join(reconised_signs_list)
     print(final_output)
+    resolved_equation = Calculating_equations.split_detected_string(final_output)
+    resolved_equation = Calculating_equations.resolve_equation(resolved_equation)
+    print(resolved_equation)
 
-if __name__ == "__main__":
-    process_video("assets/video251.mp4")
+def main(case, input_path = None):
+    match case:
+        case 1:
+            if input_path is not None:
+                process_photo(input_path)
+            else:
+                process_photo()
+        case 2:
+            if input_path is not None:
+                process_video(input_path)
+            else:
+                process_video()
+        case 3:
+            process_camera()
+
+# if __name__ == "__main__":
+#     process_video("assets/video251.mp4")
