@@ -63,7 +63,7 @@ def symbol_first(num, character):
         case "znak_iloczynu":
             return "ten znak nie jest obsługiwany"
 
-def zamien_minusy_jednoargumentowe(equation):
+def change_to_negative_number(equation):
     res = []
     for i, token in enumerate(equation):
         if token.get("rodzaj") == "znak" and token.get("wartości") == "minus":
@@ -99,7 +99,7 @@ def do_math_operations(eq, unknown_val=None):
             elif val == "pi":
                 equation[i] = {"rodzaj": "liczba", "wartości": math.pi}
 
-    equation = zamien_minusy_jednoargumentowe(equation)
+    equation = change_to_negative_number(equation)
     while True:
         bracket_open = -1
         for i in range(len(equation)):
@@ -151,6 +151,8 @@ def do_math_operations(eq, unknown_val=None):
     if len(equation) == 1 and equation[0].get("rodzaj") == "liczba":
         return equation[0]["wartości"]
     return f"Błąd w strukturze wyrażenia: {equation}"
+
+# dopisać pierwiastek
 
 def resolve_equation(equation):
     # ten kod nie policzy x*x

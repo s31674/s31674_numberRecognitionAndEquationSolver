@@ -13,7 +13,7 @@ model = keras.models.load_model("assets/learning_output/full_model.keras")
 with open("assets/learning_output/class_names.json", "r", encoding="utf-8") as f:
   all_class_names = json.load(f)
 
-def many_sings_on_picture(thresh):
+def many_signs_on_picture(thresh):
     img_h, img_w = thresh.shape[:2]
     contours, _ = cv2.findContours(
         thresh, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
@@ -82,13 +82,14 @@ def process_frame(frame, return_details = False):
         return None
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-    bounding_boxes = many_sings_on_picture(thresh)
+    bounding_boxes = many_signs_on_picture(thresh)
     reconised_signs_list = []
     for index, bounding_box in enumerate(bounding_boxes):
         x, y, w, h = bounding_box
         tensor_input, resized_view = format_input(x, y, w, h, thresh)
         cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
-        cv2.putText(frame, str(index + 1), (x, y - 5), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+        cv2.putText(frame, str(index + 1), (x, y - 5),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
         class_index, conf = model_predict(tensor_input, index)
         sign = all_class_names[class_index]
         reconised_signs_list.append(sign)
@@ -191,7 +192,7 @@ def process_photo(input_path = None):
     assert isinstance(img, np.ndarray)
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     _, thresh = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV + cv2.THRESH_OTSU)
-    bounding_boxes = many_sings_on_picture(thresh)
+    bounding_boxes = many_signs_on_picture(thresh)
     img_display = img.copy()
     reconised_signs_list = []
     for index, bounding_box in enumerate(bounding_boxes):
@@ -239,5 +240,3 @@ def main(case, input_path = None):
         case 3:
             process_camera()
 
-# if __name__ == "__main__":
-#     process_video("assets/video251.mp4")

@@ -54,15 +54,13 @@ def merging_datasets():
     all_class_names = mnist_classes + mydb_class_names
 
     symbol_augmentation = tf.keras.Sequential([
-        tf.keras.layers.Rescaling(1.0 / 255.0),
         tf.keras.layers.RandomTranslation(height_factor=0.08, width_factor=0.08, fill_mode="constant", fill_value=0),
         tf.keras.layers.RandomRotation(0.08),
         tf.keras.layers.RandomZoom(height_factor=(-0.08, 0.08), width_factor=(-0.08, 0.08), fill_mode="constant", fill_value=0)
     ])
 
     symbol_train = symbol_train.map(lambda x, y: (symbol_augmentation(x, training=True), y), num_parallel_calls=tf.data.AUTOTUNE)
-    rescaling = tf.keras.Sequential([tf.keras.layers.Rescaling(1.0 / 255.0)])
-    symbol_test = symbol_test.map(lambda x, y: (rescaling(x), y),num_parallel_calls=tf.data.AUTOTUNE)
+    symbol_test = symbol_test.map(lambda x, y: (x, y),num_parallel_calls=tf.data.AUTOTUNE)
 
     symbol_train = symbol_train.map(
         lambda x, y: (x, y + 10), num_parallel_calls=tf.data.AUTOTUNE

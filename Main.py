@@ -1,4 +1,4 @@
-import Many_sings_recoginision
+import Many_signs_recognision
 
 def main():
     while True:
@@ -13,10 +13,10 @@ def main():
             if isTest == "tak" or isTest == "Tak" or isTest == "TAK":
                 path = input("Podaj ścieżkę do zdjęcia: ")
                 print("Uruchamianie rozpoznawanie działania/równania ze zdjęcia w trybie dowolnym")
-                Many_sings_recoginision.main(1, path)
+                Many_signs_recognision.main(1, path)
             elif isTest == "nie" or isTest == "Nie" or isTest == "NIE":
                 print("Uruchamianie rozpoznawanie działania/równania ze zdjęcia w trybie testowym")
-                Many_sings_recoginision.main(1)
+                Many_signs_recognision.main(1)
             elif isTest == "q":
                 print("Opuszczanie aplikacji")
                 break
@@ -27,10 +27,10 @@ def main():
             if isTest == "tak" or isTest == "Tak" or isTest == "TAK":
                 path = input("Podaj ścieżkę do nagrania: ")
                 print("Uruchamianie rozpoznawanie działania/równania z nagrania w trybie dowolnym")
-                Many_sings_recoginision.main(2, path)
+                Many_signs_recognision.main(2, path)
             elif isTest == "nie" or isTest == "Nie" or isTest == "NIE":
                 print("Uruchamianie rozpoznawanie działania/równania z nagrania w trybie testowym")
-                Many_sings_recoginision.main(2)
+                Many_signs_recognision.main(2)
             elif isTest == "q":
                 print("Opuszczanie aplikacji")
                 break
@@ -38,7 +38,7 @@ def main():
                 print("Komenda nie rozpoznana")
         elif mode == "3":
             print("Uruchamianie rozpoznawanie działania/równania z kamerki")
-            Many_sings_recoginision.main(3)
+            Many_signs_recognision.main(3)
         elif mode == "q":
             print("Opuszczanie aplikacji")
             break

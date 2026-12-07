@@ -1,5 +1,4 @@
 import json
-
 from keras import Sequential
 import keras
 from keras.layers import (
@@ -8,8 +7,6 @@ from keras.layers import (
     Flatten,
     Dense,
 )
-from keras.src.layers import BatchNormalization, Dropout
-
 import Database_merge
 
 train_dataset, test_dataset, all_class_names = Database_merge.merging_datasets()
@@ -41,7 +38,7 @@ rlp =keras.callbacks.ReduceLROnPlateau(
     mode='min',
 )
 
-model.fit(train_dataset, epochs=50, verbose=1, validation_data=test_dataset, callbacks=[es, rlp])
+model.fit(train_dataset, epochs=100, verbose=1, validation_data=test_dataset, callbacks=[es, rlp])
 with open("assets/learning_output/class_names.json", "w", encoding="utf-8") as f:
   json.dump(all_class_names, f, ensure_ascii=False, indent=4)
 model.save("assets/learning_output/full_model.keras")
